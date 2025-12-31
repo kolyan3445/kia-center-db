@@ -1,0 +1,163 @@
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, BackgroundTasks
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+import logging
+import uvicorn
+import os
+import uuid
+from typing import Dict, Any
+
+from app.database import engine, get_db, SessionLocal
+from app import models
+from app.routers import (
+    buyers, employees, cars, purchases, services,
+    suppliers, warehouses, customer_documents,
+    subscriptions, registrations, insurances
+)
+from app.etl import ETLOrchestrator
+
+# Настройка логгера для main.py
+logger = logging.getLogger(__name__)
+
+# Create database tables
+models.Base.metadata.create_all(bind=engine)
+
+# Create FastAPI app
+app = FastAPI(
+    title="Авторай-КИА API",
+    description="REST API for Kia car dealer system with ETL capabilities",
+    version="1.0.0"
+)
+
+# CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Include routers
+app.include_router(buyers.router, prefix="/api/buyers", tags=["buyers"])
+app.include_router(employees.router, prefix="/api/employees", tags=["employees"])
+app.include_router(cars.router, prefix="/api/cars", tags=["cars"])
+app.include_router(purchases.router, prefix="/api/purchases", tags=["purchases"])
+app.include_router(services.router, prefix="/api/services", tags=["services"])
+app.include_router(suppliers.router, prefix="/api/suppliers", tags=["suppliers"])
+app.include_router(warehouses.router, prefix="/api/warehouses", tags=["warehouses"])
+app.include_router(customer_documents.router, prefix="/api/customer-documents", tags=["customer-documents"])
+app.include_router(subscriptions.router, prefix="/api/subscriptions", tags=["subscriptions"])
+app.include_router(registrations.router, prefix="/api/registrations", tags=["registrations"])
+app.include_router(insurances.router, prefix="/api/insurances", tags=["insurances"])
+
+
+# Root endpoint
+@app.get("/")
+async def root():
+    return {
+        "message": "Авторай-КИА API with ETL",
+        "version": "1.0.0",
+        "docs": "/docs",
+        "redoc": "/redoc"
+    }
+
+
+# Health check endpoint
+@app.get("/health")
+async def health_check(db: Session = Depends(get_db)):
+    try:
+        # Try to execute a simple query to check database connection
+        db.execute(text('SELECT 1'))
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }
+    except Exception as e:
+        logger.error(f"Health check failed: {str(e)}")
+        raise HTTPException(status_code=503, detail="Database connection failed")
+
+
+# ETL endpoints
+@app.post("/api/etl/upload-file")
+async def upload_file(
+        background_tasks: BackgroundTasks,
+        file: UploadFile = File(...),
+        file_type: str = "auto"
+):
+    """Эндпоинт для загрузки файла и запуска ETL"""
+    try:
+        # Проверяем расширение файла
+        allowed_extensions = ['.csv', '.xlsx', '.xls']
+        file_extension = os.path.splitext(file.filename)[1].lower()
+
+        if file_extension not in allowed_extensions:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Неподдерживаемый формат файла. Разрешены: {', '.join(allowed_extensions)}"
+            )
+
+        # Создаем директорию input если не существует
+        os.makedirs("data/input", exist_ok=True)
+
+        # Сохраняем файл
+        file_id = str(uuid.uuid4())
+        file_path = os.path.join("data/input", f"{file_id}_{file.filename}")
+
+        with open(file_path, "wb") as f:
+            content = await file.read()
+            f.write(content)
+
+        # Запускаем ETL в фоне
+        background_tasks.add_task(process_uploaded_file, file_path, file_type)
+
+        return {
+            "message": "Файл загружен и находится в обработке",
+            "file_id": file_id,
+            "filename": file.filename
+        }
+
+    except Exception as e:
+        logger.error(f"Ошибка загрузки файла: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Ошибка загрузки файла: {str(e)}")
+
+
+@app.get("/api/etl/status")
+async def get_etl_status():
+    """Получить статус ETL-процессов"""
+    return {"status": "running", "message": "ETL system is operational"}
+
+
+def process_uploaded_file(file_path: str, file_type: str):
+    """Фоновая задача обработки файла"""
+    db = SessionLocal()
+    try:
+        orchestrator = ETLOrchestrator(db)
+
+        if file_type == "passengers" or "passenger" in file_path.lower():
+            orchestrator.process_passengers_file(file_path)
+        elif file_type == "flights" or "flight" in file_path.lower():
+            orchestrator.process_flights_file(file_path)
+        else:
+            # Автоопределение
+            if "passenger" in file_path.lower():
+                orchestrator.process_passengers_file(file_path)
+            elif "flight" in file_path.lower():
+                orchestrator.process_flights_file(file_path)
+
+    except Exception as e:
+        # Используем логгер, объявленный в начале файла
+        logger.error(f"Ошибка обработки файла {file_path}: {str(e)}")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",
+        host="127.0.0.1",
+        port=8000,
+        reload=True,
+        log_level="info"
+    )
