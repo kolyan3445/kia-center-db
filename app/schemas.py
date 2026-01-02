@@ -5,19 +5,25 @@ from uuid import UUID
 
 # Buyer schemas
 class BuyerBase(BaseModel):
-    personal_discount: int
+    personal_discount_percent: int
     name: str
-    date_of_birth: datetime
+    birth_date: datetime
     phone: str
     email: EmailStr
+
+    @validator('personal_discount_percent')
+    def discount_percent_range(cls, v):
+        if not (0 <= v <= 100):
+            raise ValueError('Personal discount percent must be between 0 and 100')
+        return v
 
 class BuyerCreate(BuyerBase):
     pass
 
 class BuyerUpdate(BaseModel):
-    personal_discount: Optional[int] = None
+    personal_discount_percent: Optional[int] = None
     name: Optional[str] = None
-    date_of_birth: Optional[datetime] = None
+    birth_date: Optional[datetime] = None
     phone: Optional[str] = None
     email: Optional[EmailStr] = None
 
@@ -30,7 +36,7 @@ class Buyer(BuyerBase):
 # Customer Document schemas
 class CustomerDocumentBase(BaseModel):
     document_type: str
-    series_and_number: str
+    series_number: str
     issue_date: date
     issued_by: str
     buyer_id: int
@@ -40,7 +46,7 @@ class CustomerDocumentCreate(CustomerDocumentBase):
 
 class CustomerDocumentUpdate(BaseModel):
     document_type: Optional[str] = None
-    series_and_number: Optional[str] = None
+    series_number: Optional[str] = None
     issue_date: Optional[date] = None
     issued_by: Optional[str] = None
     buyer_id: Optional[int] = None
@@ -57,10 +63,16 @@ class EmployeeBase(BaseModel):
     position: str
     department: str
     name: str
-    date_of_birth: datetime
+    birth_date: datetime
     passport: str
     phone: str
     email: EmailStr
+
+    @validator('salary')
+    def salary_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError('Salary must be positive')
+        return v
 
 class EmployeeCreate(EmployeeBase):
     pass
@@ -70,7 +82,7 @@ class EmployeeUpdate(BaseModel):
     position: Optional[str] = None
     department: Optional[str] = None
     name: Optional[str] = None
-    date_of_birth: Optional[datetime] = None
+    birth_date: Optional[datetime] = None
     passport: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[EmailStr] = None
@@ -86,6 +98,12 @@ class ServiceBase(BaseModel):
     name: str
     price: float
     warehouse_id: int
+
+    @validator('price')
+    def price_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError('Price must be positive')
+        return v
 
 class ServiceCreate(ServiceBase):
     pass
@@ -108,6 +126,12 @@ class WarehouseBase(BaseModel):
     item_type: str
     name: str
     supplier_id: int
+
+    @validator('quantity')
+    def quantity_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError('Quantity must be positive')
+        return v
 
 class WarehouseCreate(WarehouseBase):
     pass
@@ -134,8 +158,14 @@ class SupplierBase(BaseModel):
     name: str
     passport: str
     phone: str
-    date_of_birth: datetime
+    birth_date: datetime
     email: EmailStr
+
+    @validator('total_amount')
+    def total_amount_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError('Total amount must be positive')
+        return v
 
 class SupplierCreate(SupplierBase):
     pass
@@ -148,7 +178,7 @@ class SupplierUpdate(BaseModel):
     name: Optional[str] = None
     passport: Optional[str] = None
     phone: Optional[str] = None
-    date_of_birth: Optional[datetime] = None
+    birth_date: Optional[datetime] = None
     email: Optional[EmailStr] = None
 
 class Supplier(SupplierBase):
@@ -161,10 +191,16 @@ class Supplier(SupplierBase):
 class CarBase(BaseModel):
     vin: str
     model: str
-    year_of_manufacture: date
+    release_year: date
     price: float
     body_type: str
     engine: str
+
+    @validator('price')
+    def price_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError('Price must be positive')
+        return v
 
 class CarCreate(CarBase):
     pass
@@ -172,7 +208,7 @@ class CarCreate(CarBase):
 class CarUpdate(BaseModel):
     vin: Optional[str] = None
     model: Optional[str] = None
-    year_of_manufacture: Optional[date] = None
+    release_year: Optional[date] = None
     price: Optional[float] = None
     body_type: Optional[str] = None
     engine: Optional[str] = None
@@ -187,12 +223,18 @@ class Car(CarBase):
 class PurchaseBase(BaseModel):
     date: date
     amount: float
-    payment_method: str
+    payment_type: str
     trade_in: bool
     buyer_id: int
     employee_id: int
     service_id: int
     car_id: int
+
+    @validator('amount')
+    def amount_must_be_positive(cls, v):
+        if v <= 0:
+            raise ValueError('Amount must be positive')
+        return v
 
 class PurchaseCreate(PurchaseBase):
     pass
@@ -200,7 +242,7 @@ class PurchaseCreate(PurchaseBase):
 class PurchaseUpdate(BaseModel):
     date: Optional[date] = None
     amount: Optional[float] = None
-    payment_method: Optional[str] = None
+    payment_type: Optional[str] = None
     trade_in: Optional[bool] = None
     buyer_id: Optional[int] = None
     employee_id: Optional[int] = None
@@ -242,7 +284,7 @@ class Subscription(SubscriptionBase):
 # Registration schemas
 class RegistrationBase(BaseModel):
     registration_date: date
-    validity_period: date
+    term: date
     car_id: int
 
 class RegistrationCreate(RegistrationBase):
@@ -250,7 +292,7 @@ class RegistrationCreate(RegistrationBase):
 
 class RegistrationUpdate(BaseModel):
     registration_date: Optional[date] = None
-    validity_period: Optional[date] = None
+    term: Optional[date] = None
     car_id: Optional[int] = None
 
 class Registration(RegistrationBase):
@@ -262,9 +304,9 @@ class Registration(RegistrationBase):
 # Insurance schemas
 class InsuranceBase(BaseModel):
     insurance_type: str
-    insured_person: str
+    insurer: str
     date: date
-    expiry_date: date
+    end_date: date
     car_id: int
 
 class InsuranceCreate(InsuranceBase):
@@ -272,9 +314,9 @@ class InsuranceCreate(InsuranceBase):
 
 class InsuranceUpdate(BaseModel):
     insurance_type: Optional[str] = None
-    insured_person: Optional[str] = None
+    insurer: Optional[str] = None
     date: Optional[date] = None
-    expiry_date: Optional[date] = None
+    end_date: Optional[date] = None
     car_id: Optional[int] = None
 
 class Insurance(InsuranceBase):

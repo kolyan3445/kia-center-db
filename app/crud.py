@@ -61,6 +61,9 @@ def get_customer_documents(db: Session, skip: int = 0, limit: int = 100) -> List
 
 def create_customer_document(db: Session, document: schemas.CustomerDocumentCreate) -> models.CustomerDocument:
     logger.info(f"Creating customer document for buyer: {document.buyer_id}")
+    # Validate foreign key
+    if not get_buyer(db, document.buyer_id):
+        raise ValueError(f"Buyer with id {document.buyer_id} not found")
     db_document = models.CustomerDocument(**document.dict())
     db.add(db_document)
     db.commit()
@@ -147,6 +150,9 @@ def get_services(db: Session, skip: int = 0, limit: int = 100) -> List[models.Se
 
 def create_service(db: Session, service: schemas.ServiceCreate) -> models.Service:
     logger.info(f"Creating service: {service.name}")
+    # Validate foreign key
+    if not get_warehouse(db, service.warehouse_id):
+        raise ValueError(f"Warehouse with id {service.warehouse_id} not found")
     db_service = models.Service(**service.dict())
     db.add(db_service)
     db.commit()
@@ -190,6 +196,9 @@ def get_warehouses(db: Session, skip: int = 0, limit: int = 100) -> List[models.
 
 def create_warehouse(db: Session, warehouse: schemas.WarehouseCreate) -> models.Warehouse:
     logger.info(f"Creating warehouse: {warehouse.name}")
+    # Validate foreign key
+    if not get_supplier(db, warehouse.supplier_id):
+        raise ValueError(f"Supplier with id {warehouse.supplier_id} not found")
     db_warehouse = models.Warehouse(**warehouse.dict())
     db.add(db_warehouse)
     db.commit()
@@ -319,6 +328,15 @@ def get_purchases(db: Session, skip: int = 0, limit: int = 100) -> List[models.P
 
 def create_purchase(db: Session, purchase: schemas.PurchaseCreate) -> models.Purchase:
     logger.info(f"Creating purchase for buyer: {purchase.buyer_id}")
+    # Validate foreign keys
+    if not get_buyer(db, purchase.buyer_id):
+        raise ValueError(f"Buyer with id {purchase.buyer_id} not found")
+    if not get_employee(db, purchase.employee_id):
+        raise ValueError(f"Employee with id {purchase.employee_id} not found")
+    if purchase.service_id is not None and not get_service(db, purchase.service_id):
+        raise ValueError(f"Service with id {purchase.service_id} not found")
+    if not get_car(db, purchase.car_id):
+        raise ValueError(f"Car with id {purchase.car_id} not found")
     db_purchase = models.Purchase(**purchase.dict())
     db.add(db_purchase)
     db.commit()
@@ -331,6 +349,15 @@ def update_purchase(db: Session, purchase_id: int, purchase_update: schemas.Purc
     db_purchase = get_purchase(db, purchase_id)
     if db_purchase:
         update_data = purchase_update.dict(exclude_unset=True)
+        # Validate foreign keys if they are being updated
+        if 'buyer_id' in update_data and not get_buyer(db, update_data['buyer_id']):
+            raise ValueError(f"Buyer with id {update_data['buyer_id']} not found")
+        if 'employee_id' in update_data and not get_employee(db, update_data['employee_id']):
+            raise ValueError(f"Employee with id {update_data['employee_id']} not found")
+        if 'service_id' in update_data and update_data['service_id'] is not None and not get_service(db, update_data['service_id']):
+            raise ValueError(f"Service with id {update_data['service_id']} not found")
+        if 'car_id' in update_data and not get_car(db, update_data['car_id']):
+            raise ValueError(f"Car with id {update_data['car_id']} not found")
         for field, value in update_data.items():
             setattr(db_purchase, field, value)
         db.commit()
@@ -362,6 +389,11 @@ def get_subscriptions(db: Session, skip: int = 0, limit: int = 100) -> List[mode
 
 def create_subscription(db: Session, subscription: schemas.SubscriptionCreate) -> models.Subscription:
     logger.info(f"Creating subscription")
+    # Validate foreign keys
+    if not get_service(db, subscription.service_id):
+        raise ValueError(f"Service with id {subscription.service_id} not found")
+    if not get_purchase(db, subscription.purchase_id):
+        raise ValueError(f"Purchase with id {subscription.purchase_id} not found")
     db_subscription = models.Subscription(**subscription.dict())
     db.add(db_subscription)
     db.commit()
@@ -405,6 +437,9 @@ def get_registrations(db: Session, skip: int = 0, limit: int = 100) -> List[mode
 
 def create_registration(db: Session, registration: schemas.RegistrationCreate) -> models.Registration:
     logger.info(f"Creating registration for car: {registration.car_id}")
+    # Validate foreign key
+    if not get_car(db, registration.car_id):
+        raise ValueError(f"Car with id {registration.car_id} not found")
     db_registration = models.Registration(**registration.dict())
     db.add(db_registration)
     db.commit()
@@ -448,6 +483,9 @@ def get_insurances(db: Session, skip: int = 0, limit: int = 100) -> List[models.
 
 def create_insurance(db: Session, insurance: schemas.InsuranceCreate) -> models.Insurance:
     logger.info(f"Creating insurance for car: {insurance.car_id}")
+    # Validate foreign key
+    if not get_car(db, insurance.car_id):
+        raise ValueError(f"Car with id {insurance.car_id} not found")
     db_insurance = models.Insurance(**insurance.dict())
     db.add(db_insurance)
     db.commit()

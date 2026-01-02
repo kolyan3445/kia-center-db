@@ -21,6 +21,7 @@ from app.etl import ETLOrchestrator
 logger = logging.getLogger(__name__)
 
 # Create database tables
+models.Base.metadata.drop_all(bind=engine)
 models.Base.metadata.create_all(bind=engine)
 
 # Create FastAPI app

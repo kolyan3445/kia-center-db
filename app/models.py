@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, DateTime, Date, Numeric, SmallInteger, Text, ForeignKey, CheckConstraint, Boolean
+from sqlalchemy import Column, String, Integer, DateTime, Date, Numeric, SmallInteger, Text, ForeignKey, CheckConstraint, Boolean, Sequence
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -10,11 +10,11 @@ class Buyer(Base):
     __table_args__ = {'schema': 'kia'}
 
     buyer_id = Column(Integer, primary_key=True, autoincrement=True)
-    personal_discount = Column(Integer, nullable=False)  # Персональная скидка (%)
+    personal_discount_percent = Column(Integer, nullable=False)  # Персональная скидка (%)
     name = Column(String(50), nullable=False)  # Имя
-    date_of_birth = Column(DateTime, nullable=False)  # Дата рождения
+    birth_date = Column(DateTime, nullable=False)  # Дата рождения
     phone = Column(String(50), nullable=False)  # Телефон
-    email = Column(String(50), nullable=False)  # Email
+    email = Column(String(50), nullable=False, unique=True)  # Email
 
     # Relationships
     documents = relationship("CustomerDocument", back_populates="buyer")
@@ -27,10 +27,10 @@ class CustomerDocument(Base):
 
     document_id = Column(Integer, primary_key=True, autoincrement=True)
     document_type = Column(String(50), nullable=False)  # Тип документа
-    series_and_number = Column(String(50), nullable=False)  # Серия и номер
+    series_number = Column(String(50), nullable=False)  # Серия и номер
     issue_date = Column(Date, nullable=False)  # Дата выдачи
     issued_by = Column(String(100), nullable=False)  # Кем выдан
-    buyer_id = Column(Integer, nullable=False)
+    buyer_id = Column(Integer, ForeignKey('kia.Buyer.buyer_id'), nullable=False)
 
     # Relationships
     buyer = relationship("Buyer", back_populates="documents")
@@ -45,10 +45,10 @@ class Employee(Base):
     position = Column(String(50), nullable=False)  # Должность
     department = Column(String(50), nullable=False)  # Отдел
     name = Column(String(50), nullable=False)  # Имя
-    date_of_birth = Column(DateTime, nullable=False)  # Дата рождения
-    passport = Column(String(50), nullable=False)  # Паспорт
+    birth_date = Column(DateTime, nullable=False)  # Дата рождения
+    passport = Column(String(50), nullable=False, unique=True)  # Паспорт
     phone = Column(String(50), nullable=False)  # Телефон
-    email = Column(String(50), nullable=False)  # Email
+    email = Column(String(50), nullable=False, unique=True)  # Email
 
     # Relationships
     purchases = relationship("Purchase", back_populates="employee")
@@ -61,7 +61,7 @@ class Service(Base):
     service_id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(50), nullable=False)  # Название
     price = Column(Numeric(10, 2), nullable=False)  # Цена
-    warehouse_id = Column(Integer, nullable=False)
+    warehouse_id = Column(Integer, ForeignKey('kia.Warehouse.warehouse_id'), nullable=False)
 
     # Relationships
     warehouse = relationship("Warehouse", back_populates="services")
@@ -78,7 +78,7 @@ class Warehouse(Base):
     acceptance_date = Column(Date, nullable=False)  # Дата принятия
     item_type = Column(String(50), nullable=False)  # Тип предмета
     name = Column(String(50), nullable=False)  # Название
-    supplier_id = Column(Integer, nullable=False)
+    supplier_id = Column(Integer, ForeignKey('kia.Supplier.supplier_id'), nullable=False)
 
     # Relationships
     supplier = relationship("Supplier", back_populates="warehouses")
@@ -92,13 +92,13 @@ class Supplier(Base):
     supplier_id = Column(Integer, primary_key=True, autoincrement=True)
     supply_date = Column(Date, nullable=False)  # Дата поставки
     total_amount = Column(Numeric(10, 2), nullable=False)  # Общая сумма
-    inn = Column(String(50), nullable=False)  # ИНН
+    inn = Column(String(50), nullable=False, unique=True)  # ИНН
     address = Column(String(50), nullable=False)  # Адрес
     name = Column(String(50), nullable=False)  # Имя
-    passport = Column(String(50), nullable=False)  # Паспорт
+    passport = Column(String(50), nullable=False, unique=True)  # Паспорт
     phone = Column(String(50), nullable=False)  # Телефон
-    date_of_birth = Column(DateTime, nullable=False)  # Дата рождения
-    email = Column(String(50), nullable=False)  # Email
+    birth_date = Column(DateTime, nullable=False)  # Дата рождения
+    email = Column(String(50), nullable=False, unique=True)  # Email
 
     # Relationships
     warehouses = relationship("Warehouse", back_populates="supplier")
@@ -107,11 +107,11 @@ class Supplier(Base):
 class Car(Base):
     __tablename__ = 'Car'
     __table_args__ = {'schema': 'kia'}
-
     car_id = Column(Integer, primary_key=True, autoincrement=True)
-    vin = Column(String(50), nullable=False)  # VIN
+
+    vin = Column(String(50), nullable=False, unique=True)  # VIN
     model = Column(String(50), nullable=False)  # Модель
-    year_of_manufacture = Column(Date, nullable=False)  # Год выпуска
+    release_year = Column(Date, nullable=False)  # Год выпуска
     price = Column(Numeric(10, 2), nullable=False)  # Цена
     body_type = Column(String(50), nullable=False)  # Вид кузова
     engine = Column(String(50), nullable=False)  # Двигатель
@@ -129,12 +129,12 @@ class Purchase(Base):
     purchase_id = Column(Integer, primary_key=True, autoincrement=True)
     date = Column(Date, nullable=False)  # Дата
     amount = Column(Numeric(10, 2), nullable=False)  # Сумма
-    payment_method = Column(String(50), nullable=False)  # Вид оплаты
+    payment_type = Column(String(50), nullable=False)  # Вид оплаты
     trade_in = Column(Boolean, nullable=False)  # Trade-in
-    buyer_id = Column(Integer, nullable=False)
-    employee_id = Column(Integer, nullable=False)
-    service_id = Column(Integer, nullable=False)
-    car_id = Column(Integer, nullable=False)
+    buyer_id = Column(Integer, ForeignKey('kia.Buyer.buyer_id'), nullable=False)
+    employee_id = Column(Integer, ForeignKey('kia.Employee.employee_id'), nullable=False)
+    service_id = Column(Integer, ForeignKey('kia.Service.service_id'), nullable=True)
+    car_id = Column(Integer, ForeignKey('kia.Car.car_id'), nullable=False)
 
     # Relationships
     buyer = relationship("Buyer", back_populates="purchases")
@@ -150,11 +150,11 @@ class Subscription(Base):
 
     contract_id = Column(UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid())  # ИД договора
     conclusion_date = Column(Date, nullable=False)  # Дата заключения
-    service_id = Column(Integer, nullable=False)
+    service_id = Column(Integer, ForeignKey('kia.Service.service_id'), nullable=False)
     additional_discount = Column(Integer, nullable=False)  # Дополнительная скидка
     subscription_type = Column(String(1), nullable=False)  # Тип подписки (CHAR)
     cost = Column(Numeric(10, 2), nullable=False)  # Стоимость
-    purchase_id = Column(Integer, nullable=False)
+    purchase_id = Column(Integer, ForeignKey('kia.Purchase.purchase_id'), nullable=False)
 
     # Relationships
     service = relationship("Service", back_populates="subscriptions")
@@ -167,8 +167,8 @@ class Registration(Base):
 
     registration_id = Column(Integer, primary_key=True, autoincrement=True)
     registration_date = Column(Date, nullable=False)  # Дата регистрации
-    validity_period = Column(Date, nullable=False)  # Срок
-    car_id = Column(Integer, nullable=False)
+    term = Column(Date, nullable=False)  # Срок
+    car_id = Column(Integer, ForeignKey('kia.Car.car_id'), nullable=False)
 
     # Relationships
     car = relationship("Car", back_populates="registration")
@@ -180,10 +180,10 @@ class Insurance(Base):
 
     insurance_id = Column(Integer, primary_key=True, autoincrement=True)
     insurance_type = Column(String(50), nullable=False)  # Вид страхования
-    insured_person = Column(String(50), nullable=False)  # Страхователь
+    insurer = Column(String(50), nullable=False)  # Страхователь
     date = Column(Date, nullable=False)  # Дата
-    expiry_date = Column(Date, nullable=False)  # Дата окончания
-    car_id = Column(Integer, nullable=False)
+    end_date = Column(Date, nullable=False)  # Дата окончания
+    car_id = Column(Integer, ForeignKey('kia.Car.car_id'), nullable=False)
 
     # Relationships
     car = relationship("Car", back_populates="insurance")

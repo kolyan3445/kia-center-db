@@ -1,0 +1,138 @@
+@startuml
+
+entity "Покупатель" as Buyer {
+  + ИД покупателя: INTEGER (PK)
+  --
+  Персональная скидка (%): INTEGER
+  Имя: NVARCHAR(50)
+  Дата рождения: DATETIME
+  Телефон: NVARCHAR(50)
+  Email: NVARCHAR(50)
+}
+
+entity "Документ покупателя" as CustomerDocument {
+  + ИД документа: INTEGER (PK)
+  --
+  Тип документа: NVARCHAR(50)
+  Серия и номер: NVARCHAR(50)
+  Дата выдачи: DATE
+  Кем выдан: NVARCHAR(100)
+  ИД покупателя: INTEGER (FK)
+}
+
+entity "Покупка" as Purchase {
+  + ИД покупки: INTEGER (PK)
+  --
+  Дата: DATE
+  Сумма: MONEY
+  Вид оплаты: NVARCHAR(50)
+  Trade-in: BOOLEAN
+  ИД покупателя: INTEGER (FK)
+  ИД сотрудника: INTEGER (FK)
+  ИД сервиса: INTEGER (FK)
+  ИД автомобиля: INTEGER (FK)
+}
+
+entity "Сотрудник" as Employee {
+  + ИД сотрудника: INTEGER (PK)
+  --
+  Зарплата: MONEY
+  Должность: NVARCHAR(50)
+  Отдел: NVARCHAR(50)
+  Имя: NVARCHAR(50)
+  Дата рождения: DATETIME
+  Паспорт: NVARCHAR(50)
+  Телефон: NVARCHAR(50)
+  Email: NVARCHAR(50)
+}
+
+entity "Сервис" as Service {
+  + ИД сервиса: INTEGER (PK)
+  --
+  Название: NVARCHAR(50)
+  Цена: MONEY
+  ИД склада: INTEGER (FK)
+}
+
+entity "Склад" as Warehouse {
+  + ИД склада: INTEGER (PK)
+  --
+  Количество: INTEGER
+  Дата принятия: DATE
+  Тип предмета: NVARCHAR(50)
+  Название: NVARCHAR(50)
+  Ид поставщика: INTEGER (FK)
+}
+
+entity "Поставщик" as Supplier {
+  + ИД поставщика: INTEGER (PK)
+  --
+  Дата поставки: DATE
+  Общая сумма: MONEY
+  ИНН: NVARCHAR(50)
+  Адрес: NVARCHAR(50)
+  Имя: NVARCHAR(50)
+  Паспорт: NVARCHAR(50)
+  Телефон: NVARCHAR(50)
+  Дата рождения: DATETIME
+  Email: NVARCHAR(50)
+}
+
+entity "Автомобиль" as Car {
+  + ИД автомобиля: INTEGER (PK)
+  --
+  VIN: NVARCHAR(50)
+  Модель: NVARCHAR(50)
+  Год выпуска: DATE
+  Цена: MONEY
+  Вид кузова: NVARCHAR(50)
+  Двигатель: NVARCHAR(50)
+}
+
+entity "Подписочный сервис" as Subscription {
+  + ИД договора: BINARY (PK)
+  --
+  Дата заключения: DATE
+  ИД сервиса: INTEGER (FK)
+  Дополнительная скидка: INTEGER
+  Тип подписки: CHAR
+  Стоимость: MONEY
+  ИД покупки: INTEGER (FK)
+}
+
+entity "Регистрация" as Registration {
+  + ИД регистрации: INTEGER (PK)
+  --
+  Дата регистрации: DATE
+  Срок: DATE
+  Ид автомобиля: INTEGER (FK)
+}
+
+entity "Страхование" as Insurance {
+  + Ид страхования: INTEGER (PK)
+  --
+  Вид страхования: NVARCHAR(50)
+  Страхователь: NVARCHAR(50)
+  Дата: DATE
+  Дата окончания: DATE
+  Ид автомобиля: INTEGER (FK)
+}
+
+' Define relationships
+Buyer "1" -- "N" Purchase : Совершает / Совершется
+Employee "1" -- "N" Purchase : Оформляет / Оформляется
+Service "1" -- "N" Purchase : Обеспечивает / Обеспечивается
+Car "1" -- "N" Purchase : Имеет / Имеется
+
+Buyer "1" -- "N" CustomerDocument : Имеет / Имеется
+
+Service "1" -- "N" Subscription : Входит в / Содержит
+Purchase "1" -- "1" Subscription : Содержит / Входит в
+
+Warehouse "1" -- "N" Service : Принадлежит / Содержит
+Supplier "1" -- "N" Warehouse : Поставляет на / Поставляется с помощью
+
+Car "1" -- "1" Registration : Имеет / Имеется
+Car "1" -- "1" Insurance : Имеет / Имеется
+
+@enduml
